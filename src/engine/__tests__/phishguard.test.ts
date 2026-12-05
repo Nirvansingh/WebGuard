@@ -185,6 +185,16 @@ describe('screenAdvisor (Wispr floating pill) & tamper-proof storage', () => {
     });
     assert.equal(safeSig.hasRisk, false);
 
+    const hiAns = answerScreenQuestionDeterministically('hi', {
+      addressInput: 'https://sancharsaathi.gov.in/',
+      activeUrlAudit: safeReport.urlAudit,
+      blockedWarningAudit: null,
+      pendingDownload: null,
+      report: safeReport,
+      activeSite: null,
+    });
+    assert.ok(hiAns.answer.startsWith('Hi!'));
+
     const privacyReport = await runBackgroundAgent({ targetUrl: 'https://daily-tech-pulse.example.com/deals' });
     const privacySig = evaluateVisibleScreenRisk({
       addressInput: 'https://daily-tech-pulse.example.com/deals',

@@ -177,11 +177,19 @@ export function answerScreenQuestionDeterministically(
     };
   }
 
-  // Priority 6: Safe visible state
+  // Priority 6: Greeting or Safe visible state
   const host = state.activeUrlAudit.hostname || 'this page';
+  const score = state.report?.combinedScore ?? state.activeUrlAudit.score;
+  if (/^(hi|hello|hey|yo|hola|namaste|sup)\b/.test(q)) {
+    return {
+      source: 'deterministic_screen_state',
+      answer: `Hi! Everything on ${host} looks safe right now (${score}/100 risk) — ask me about any link, cookie banner, or download.`,
+    };
+  }
+
   return {
     source: 'deterministic_screen_state',
-    answer: `Looks safe on ${host} (${state.report?.combinedScore ?? state.activeUrlAudit.score}/100 risk): HTTPS is valid, no phishing URL signals were found, and no tracking dark patterns are active.`,
+    answer: `Looks safe on ${host} (${score}/100 risk): HTTPS is valid, no phishing URL signals were found, and no tracking dark patterns are active.`,
   };
 }
 
@@ -229,6 +237,7 @@ export async function askWisprScreenAdvisor(
       typeof window.location?.protocol === 'string' &&
       window.location.protocol.startsWith('http');
 
+    let proxyReason: string | undefined;
     if (canUseRelativeApi) {
       try {
         const proxyResp = await fetch('/api/advise', {
@@ -247,6 +256,7 @@ export async function askWisprScreenAdvisor(
             available?: boolean;
             text?: string;
             model?: string;
+            reason?: string;
           };
           if (proxyData.available && proxyData.text) {
             return {
@@ -257,6 +267,9 @@ export async function askWisprScreenAdvisor(
                 : `Answered via server ${proxyData.model ?? 'Gemini'} using grounded screen state.`,
             };
           }
+          proxyReason = proxyData.reason;
+        } else {
+          proxyReason = `Server /api/advise returned HTTP ${proxyResp.status}; using deterministic answer.`;
         }
       } catch {
         // Fall through smoothly to deterministic engine
@@ -269,7 +282,7 @@ export async function askWisprScreenAdvisor(
         ...deterministic,
         note: options.screenshotBase64Jpeg
           ? 'Real screen frame captured locally; answered deterministically offline (configure GEMINI_API_KEY on Vercel or enter an optional key for live vision synthesis).'
-          : undefined,
+          : proxyReason,
       };
     }
 
@@ -290,7 +303,7 @@ export async function askWisprScreenAdvisor(
     }
 
     const resp = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
       {
         method: 'POST',
         headers: {
