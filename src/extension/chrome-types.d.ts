@@ -5,7 +5,7 @@ declare namespace chrome {
       addListener(
         callback: (
           message: Record<string, unknown>,
-          sender: { tab?: { id?: number } },
+          sender: { tab?: { id?: number; windowId?: number; url?: string } },
           sendResponse: (response?: unknown) => void,
         ) => boolean | void,
       ): void;
@@ -26,10 +26,15 @@ declare namespace chrome {
   namespace tabs {
     interface Tab {
       id?: number;
+      windowId?: number;
       url?: string;
     }
     function query(queryInfo: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
     function update(tabId: number, updateProperties: { url?: string }): Promise<Tab>;
+    function captureVisibleTab(
+      windowId: number | undefined,
+      options: { format: 'jpeg' | 'png'; quality?: number },
+    ): Promise<string>;
   }
 
   namespace windows {

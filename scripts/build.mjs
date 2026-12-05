@@ -273,6 +273,13 @@ try {
   <div class="box"><strong id="verdict-text">Inspecting...</strong><div id="cookie-note" class="muted"></div></div>
   <ul id="reasons-list"></ul>
   <label class="row-between"><span class="muted">Ask before every download</span><input id="mode-toggle" type="checkbox" /></label>
+  <div class="box">
+    <div class="muted">Backend API URL</div>
+    <div class="row-between" style="margin-top:6px;">
+      <input id="api-base-input" type="text" style="flex:1;padding:5px 7px;border:1px solid #d4d4d8;border-radius:6px;font-size:12px;" />
+      <button id="api-save-btn" type="button">Save</button>
+    </div>
+  </div>
 </div><script src="popup.js"></script></body></html>`;
 
   const warningHtml = `<!doctype html>
@@ -324,6 +331,20 @@ try {
     })),
   );
   await writeFile(path.join(distDir, 'maaai-chrome-extension.zip'), createStoreZip(zipEntries));
+
+  // 3b. Package desktop-bubble/ into downloadable dist/maaai-desktop-bubble.zip
+  const desktopDir = path.join(rootDir, 'desktop-bubble');
+  const desktopFiles = ['MaaAI-Desktop.ps1', 'Launch-MaaAI-Bubble.cmd', 'config.json', 'README.txt'];
+  const desktopZipEntries = await Promise.all(
+    desktopFiles.map(async (fileName) => ({
+      name: `maaai-desktop-bubble/${fileName}`,
+      data: await readFile(path.join(desktopDir, fileName)),
+    })),
+  );
+  await writeFile(
+    path.join(distDir, 'maaai-desktop-bubble.zip'),
+    createStoreZip(desktopZipEntries),
+  );
 
   // 4. Write Installable PWA App assets (manifest.webmanifest, icon.svg, sw.js)
   const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">

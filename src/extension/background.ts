@@ -1,6 +1,7 @@
 import { auditCookiesAndConsent } from '../engine/cookieAdvisor';
 import { auditDownload } from '../engine/downloadAuditor';
 import { auditStaticHtml } from '../engine/htmlStaticAuditor';
+import { answerScreenQuestionDeterministically } from '../engine/screenAdvisor';
 import type {
   CookieAuditResult,
   CookieEntry,
@@ -9,7 +10,7 @@ import type {
   HtmlAuditResult,
   UrlAuditResult,
 } from '../engine/types';
-import { analyzeUrl } from '../engine/urlRiskEngine';
+import { analyzeUrl, stripInvisibleControls } from '../engine/urlRiskEngine';
 
 interface PendingNavRecord {
   scanId: string;
@@ -30,11 +31,22 @@ interface TabInspectionRecord {
   updatedAt: number;
 }
 
+const DEFAULT_API_BASE = 'https://webguard-self.vercel.app';
+const API_BASE_KEY = 'maaai_api_base_url';
 const MODE_KEY = 'maaai_download_mode';
 const ALLOW_ONCE_PREFIX = 'maaai_allow_once_';
 const PENDING_NAV_PREFIX = 'maaai_pending_nav_';
 const PENDING_DL_PREFIX = 'maaai_pending_dl_';
 const TAB_REPORT_PREFIX = 'maaai_tab_report_';
+
+async function getApiBaseUrl(): Promise<string> {
+  const res = await chrome.storage.local.get(API_BASE_KEY);
+  const raw = typeof res[API_BASE_KEY] === 'string' ? res[API_BASE_KEY].trim() : '';
+  if (raw.startsWith('https://') || raw.startsWith('http://127.0.0.1') || raw.startsWith('http://localhost')) {
+    return raw.replace(/\/+$/, '');
+  }
+  return DEFAULT_API_BASE;
+}
 
 async function getDownloadMode(): Promise<DownloadGuardMode> {
   const res = await chrome.storage.local.get(MODE_KEY);
@@ -241,6 +253,121 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       case 'GET_DOWNLOAD_MODE': {
         return { mode: await getDownloadMode() };
+      }
+      case 'GET_API_BASE_URL': {
+        return { url: await getApiBaseUrl() };
+      }
+      case 'SET_API_BASE_URL': {
+        const candidate = String(message.url ?? '').trim().replace(/\/+$/, '');
+        if (
+          candidate.startsWith('https://') ||
+          candidate.startsWith('http://127.0.0.1') ||
+          candidate.startsWith('http://localhost')
+        ) {
+          await chrome.storage.local.set({ [API_BASE_KEY]: candidate });
+          return { ok: true, url: candidate };
+        }
+        return { ok: false, url: await getApiBaseUrl() };
+      }
+      case 'CAPTURE_AND_ADVISE': {
+        const tabId = sender.tab?.id;
+        const windowId = sender.tab?.windowId;
+        const tabUrl = sender.tab?.url || String(message.url ?? '');
+        const question = stripInvisibleControls(String(message.question ?? 'Is this safe?')).slice(0, 300) || 'Is this safe?';
+
+        let report: TabInspectionRecord | null = null;
+        if (typeof tabId === 'number') {
+          const cached = await chrome.storage.session.get(`${TAB_REPORT_PREFIX}${tabId}`);
+          report = (cached[`${TAB_REPORT_PREFIX}${tabId}`] as TabInspectionRecord | undefined) ?? null;
+        }
+        if (!report && tabUrl.startsWith('http')) {
+          report = await inspectUrlSafelyInBackground(tabUrl, tabId);
+        }
+
+        const urlAudit = report?.urlAudit ?? analyzeUrl(tabUrl);
+        let screenshotBase64Jpeg = '';
+        try {
+          const dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
+            format: 'jpeg',
+            quality: 65,
+          });
+          screenshotBase64Jpeg = dataUrl.split(',')[1] ?? '';
+        } catch {
+          screenshotBase64Jpeg = '';
+        }
+
+        const fallback = answerScreenQuestionDeterministically(question, {
+          addressInput: tabUrl,
+          activeUrlAudit: urlAudit,
+          blockedWarningAudit: null,
+          pendingDownload: null,
+          report: report
+            ? {
+                id: 'ext_live',
+                timestamp: report.updatedAt,
+                urlAudit,
+                htmlAudit: report.htmlAudit,
+                cookieAudit: report.cookieAudit,
+                combinedScore: urlAudit.score + (report.htmlAudit?.scoreDelta ?? 0),
+                combinedRisk: urlAudit.riskLevel,
+                verdict: urlAudit.verdict,
+                steps: [],
+                sourceMode: 'live_url_triage',
+              }
+            : null,
+          activeSite: null,
+        });
+
+        const apiBase = await getApiBaseUrl();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8500);
+        try {
+          const resp = await fetch(`${apiBase}/api/advise`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              mode: 'screen_qa',
+              question,
+              facts: {
+                platform: 'chrome_extension',
+                url: urlAudit.normalizedUrl,
+                urlScore: urlAudit.score,
+                urlRules: urlAudit.rules.map((r) => r.title),
+                cookieAdvice: report?.cookieAudit?.headline ?? null,
+              },
+              screenshotBase64Jpeg: screenshotBase64Jpeg || undefined,
+            }),
+          });
+          if (resp.ok) {
+            const data = (await resp.json()) as {
+              available?: boolean;
+              text?: string;
+              model?: string;
+            };
+            if (data.available && data.text) {
+              return {
+                answer: data.text,
+                note: screenshotBase64Jpeg
+                  ? `Screenshot analyzed via ${data.model ?? 'Gemini'}`
+                  : `Analyzed via ${data.model ?? 'Gemini'}`,
+                hasRisk: urlAudit.score >= 20 || report?.cookieAudit?.recommendation === 'reject_non_essential',
+              };
+            }
+          }
+        } catch {
+          // Fall back cleanly to deterministic response
+        } finally {
+          clearTimeout(timer);
+        }
+
+        return {
+          answer: fallback.answer,
+          note: screenshotBase64Jpeg
+            ? 'Captured tab screenshot; answered offline with deterministic rules.'
+            : 'Answered offline with deterministic rules.',
+          hasRisk: urlAudit.score >= 20 || report?.cookieAudit?.recommendation === 'reject_non_essential',
+        };
       }
       default:
         return null;

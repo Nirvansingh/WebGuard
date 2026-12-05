@@ -290,7 +290,11 @@ describe('api/advise serverless proxy hardening', () => {
       };
     }
 
-    // 1. GET -> 405
+    // 1. OPTIONS preflight -> 204, GET -> 405
+    const resOpts = mockRes();
+    await handler({ method: 'OPTIONS', headers: {}, socket: { remoteAddress: '10.0.0.1' } }, resOpts);
+    assert.equal(resOpts.state.statusCode, 204);
+
     const resGet = mockRes();
     await handler({ method: 'GET', headers: {}, socket: { remoteAddress: '10.0.0.1' } }, resGet);
     assert.equal(resGet.state.statusCode, 405);

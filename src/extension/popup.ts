@@ -16,6 +16,28 @@ async function initPopup(): Promise<void> {
   const statusBadge = document.getElementById('status-badge');
   const reasonsEl = document.getElementById('reasons-list');
   const modeToggle = document.getElementById('mode-toggle') as HTMLInputElement | null;
+  const apiInput = document.getElementById('api-base-input') as HTMLInputElement | null;
+  const apiSaveBtn = document.getElementById('api-save-btn') as HTMLButtonElement | null;
+
+  const apiRes = (await chrome.runtime.sendMessage({ type: 'GET_API_BASE_URL' })) as {
+    url?: string;
+  } | null;
+  if (apiInput && apiRes?.url) {
+    apiInput.value = apiRes.url;
+  }
+  if (apiSaveBtn && apiInput) {
+    apiSaveBtn.addEventListener('click', async () => {
+      const saved = (await chrome.runtime.sendMessage({
+        type: 'SET_API_BASE_URL',
+        url: apiInput.value,
+      })) as { ok?: boolean; url?: string } | null;
+      if (saved?.url) apiInput.value = saved.url;
+      apiSaveBtn.textContent = saved?.ok ? 'Saved' : 'Invalid URL';
+      window.setTimeout(() => {
+        apiSaveBtn.textContent = 'Save';
+      }, 1200);
+    });
+  }
 
   const modeRes = (await chrome.runtime.sendMessage({ type: 'GET_DOWNLOAD_MODE' })) as {
     mode: DownloadGuardMode;

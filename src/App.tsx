@@ -226,15 +226,18 @@ function MaaAiShowcaseApp() {
           <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip" className="btn btn-primary">
             Download Chrome Extension (.zip)
           </a>
+          <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip" className="btn btn-secondary">
+            Download Desktop Bubble App (.zip)
+          </a>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => void handleInstallDesktopApp()}
           >
-            {installPromptEvent ? 'Install Desktop App' : 'Get Desktop App'}
+            {installPromptEvent ? 'Install Web App' : 'Setup Guide'}
           </button>
           <a href="#try-demo" className="btn btn-secondary">
-            Try interactive preview
+            Try preview
           </a>
         </div>
 
@@ -242,25 +245,40 @@ function MaaAiShowcaseApp() {
           <div className="ext-guide-card">
             {installNote && (
               <p style={{ marginTop: 0, marginBottom: showExtGuide ? 12 : 0 }}>
-                <strong>Desktop App (Standalone Window):</strong> {installNote}
+                <strong>Standalone Web App (PWA):</strong> {installNote}
               </p>
             )}
             {showExtGuide && (
               <>
-                <strong>Install the Chrome Extension (Manifest V3):</strong>
+                <strong>1. Chrome Extension (runs inside Chrome across all tabs):</strong>
                 <ol>
                   <li>
                     Click{' '}
                     <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip">
                       <strong>Download Chrome Extension (.zip)</strong>
                     </a>{' '}
-                    above and unzip the folder.
+                    and unzip it.
                   </li>
                   <li>
-                    Open <code>chrome://extensions</code> in Chrome and turn on <strong>Developer mode</strong>.
+                    Open <code>chrome://extensions</code> → turn on <strong>Developer mode</strong> → <strong>Load unpacked</strong> → pick <code>maaai-extension</code>.
                   </li>
                   <li>
-                    Click <strong>Load unpacked</strong> and select the unzipped <code>maaai-extension</code> folder (or <code>dist/extension</code> locally).
+                    Click the floating <code>MaaAI</code> pill on any website to screenshot &amp; check that tab instantly.
+                  </li>
+                </ol>
+                <strong style={{ display: 'block', marginTop: 12 }}>
+                  2. Windows Desktop Bubble App (follows everywhere across all Windows apps):
+                </strong>
+                <ol>
+                  <li>
+                    Click{' '}
+                    <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip">
+                      <strong>Download Desktop Bubble App (.zip)</strong>
+                    </a>{' '}
+                    and unzip it.
+                  </li>
+                  <li>
+                    Double-click <code>Launch-MaaAI-Bubble.cmd</code> — a small draggable <code>MaaAI</code> pill stays on top of every app on your desktop and captures a screenshot on click.
                   </li>
                 </ol>
               </>
