@@ -26,7 +26,6 @@ async function synthesizeWithOptionalGemini(
   signal?: AbortSignal,
 ): Promise<string | undefined> {
   const trimmedKey = apiKey.trim();
-  if (!trimmedKey) return undefined;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
@@ -45,6 +44,32 @@ async function synthesizeWithOptionalGemini(
       htmlRules: htmlAudit?.rules.map((r) => r.title) ?? [],
       cookieRecommendation: cookieAudit?.headline ?? null,
     };
+
+    // 1. Prefer server-side /api/advise proxy (uses Vercel GEMINI_API_KEY safely) when no client key is entered
+    if (!trimmedKey) {
+      const canUseServer =
+        typeof window !== 'undefined' &&
+        typeof window.location?.protocol === 'string' &&
+        window.location.protocol.startsWith('http');
+      if (!canUseServer) return undefined;
+
+      try {
+        const proxyRes = await fetch('/api/advise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: 'agent_summary',
+            facts: groundedFacts,
+          }),
+        });
+        if (!proxyRes.ok) return undefined;
+        const proxyData = (await proxyRes.json()) as { available?: boolean; text?: string };
+        return proxyData.available && proxyData.text ? proxyData.text : undefined;
+      } catch {
+        return undefined;
+      }
+    }
 
     const res = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
@@ -274,16 +299,14 @@ export async function runBackgroundAgent(options: RunAgentOptions): Promise<Agen
   const combinedRisk = scoreToRiskLevel(combinedScore);
   const verdict = scoreToVerdict(combinedScore);
 
-  const aiSummary = options.geminiApiKey?.trim()
-    ? await synthesizeWithOptionalGemini(
-        options.geminiApiKey,
-        urlAudit,
-        htmlAudit,
-        cookieAudit,
-        combinedScore,
-        options.signal,
-      )
-    : undefined;
+  const aiSummary = await synthesizeWithOptionalGemini(
+    options.geminiApiKey ?? '',
+    urlAudit,
+    htmlAudit,
+    cookieAudit,
+    combinedScore,
+    options.signal,
+  );
 
   return {
     id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
