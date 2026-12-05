@@ -215,73 +215,101 @@ function MaaAiShowcaseApp() {
       </nav>
 
       <header className="hero-section">
-        <p className="hero-eyebrow">Quiet safety for everyday browsing</p>
-        <h1 className="hero-title">Know before a bad link opens.</h1>
-        <p className="hero-copy">
-          Most scams work because a page looks urgent and loads too fast. MaaAI lives in Chrome,
-          checks links before they open, spots noisy cookie traps, and pauses sketchy downloads
-          before they touch your laptop.
-        </p>
-        <div className="hero-cta-row">
-          <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip" className="btn btn-primary">
-            Download Chrome Extension (.zip)
-          </a>
-          <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip" className="btn btn-secondary">
-            Download Desktop Bubble App (.zip)
-          </a>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void handleInstallDesktopApp()}
-          >
-            {installPromptEvent ? 'Install Web App' : 'Setup Guide'}
-          </button>
-          <a href="#try-demo" className="btn btn-secondary">
-            Try preview
-          </a>
+        <div className="hero-grid">
+          <div>
+            <p className="hero-eyebrow">Quiet safety for Chrome &amp; Windows</p>
+            <h1 className="hero-title">Know before a bad link opens.</h1>
+            <p className="hero-copy">
+              Most scams work because a page looks urgent and loads too fast. MaaAI checks links
+              before they open, spots noisy cookie traps, pauses sketchy downloads, and lets you
+              snap any screen to ask what to do.
+            </p>
+            <div className="hero-cta-row">
+              <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip" className="btn btn-primary">
+                Download Chrome Extension (.zip)
+              </a>
+              <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip" className="btn btn-secondary">
+                Download Desktop Bubble (.zip)
+              </a>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => void handleInstallDesktopApp()}
+              >
+                {installPromptEvent ? 'Install Web App' : 'Setup Guide'}
+              </button>
+            </div>
+          </div>
+
+          {/* Visual Hero Card */}
+          <div className="hero-visual-card" aria-hidden="true">
+            <div className="hv-bar">
+              <span className="hv-pill-danger">Do Not Visit</span>
+              <span className="mono-text break-anywhere">https://xn--bi-kyc-verify-ohl.top/login</span>
+            </div>
+            <div className="hv-alert-box">
+              <div className="hv-alert-head">
+                <span className="wispr-red-sign">!</span>
+                <span>Fake lookalike letter caught</span>
+              </div>
+              <p>
+                Uses Cyrillic &ldquo;ѕ&rdquo; disguised as &ldquo;s&rdquo; to impersonate SBI on a
+                disposable .top domain. Blocked before loading.
+              </p>
+            </div>
+            <div className="hv-bubble-preview">
+              <span className="wispr-red-sign">!</span>
+              <span>MaaAI · Click to snap &amp; check screen</span>
+            </div>
+            <div className="hv-caption">
+              Quiet in the corner when safe — speaks up only when something looks wrong.
+            </div>
+          </div>
         </div>
 
         {(showExtGuide || installNote) && (
           <div className="ext-guide-card">
             {installNote && (
-              <p style={{ marginTop: 0, marginBottom: showExtGuide ? 12 : 0 }}>
+              <p style={{ marginTop: 0, marginBottom: showExtGuide ? 14 : 0 }}>
                 <strong>Standalone Web App (PWA):</strong> {installNote}
               </p>
             )}
             {showExtGuide && (
-              <>
-                <strong>1. Chrome Extension (runs inside Chrome across all tabs):</strong>
-                <ol>
-                  <li>
-                    Click{' '}
-                    <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip">
-                      <strong>Download Chrome Extension (.zip)</strong>
-                    </a>{' '}
-                    and unzip it.
-                  </li>
-                  <li>
-                    Open <code>chrome://extensions</code> → turn on <strong>Developer mode</strong> → <strong>Load unpacked</strong> → pick <code>maaai-extension</code>.
-                  </li>
-                  <li>
-                    Click the floating <code>MaaAI</code> pill on any website to screenshot &amp; check that tab instantly.
-                  </li>
-                </ol>
-                <strong style={{ display: 'block', marginTop: 12 }}>
-                  2. Windows Desktop Bubble App (follows everywhere across all Windows apps):
-                </strong>
-                <ol>
-                  <li>
-                    Click{' '}
-                    <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip">
-                      <strong>Download Desktop Bubble App (.zip)</strong>
-                    </a>{' '}
-                    and unzip it.
-                  </li>
-                  <li>
-                    Double-click <code>Launch-MaaAI-Bubble.cmd</code> — a small draggable <code>MaaAI</code> pill stays on top of every app on your desktop and captures a screenshot on click.
-                  </li>
-                </ol>
-              </>
+              <div className="ext-guide-grid">
+                <div>
+                  <strong>1. Chrome Extension (inside Chrome across all tabs)</strong>
+                  <ol>
+                    <li>
+                      Click{' '}
+                      <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip">
+                        <strong>Download Chrome Extension (.zip)</strong>
+                      </a>{' '}
+                      and unzip it.
+                    </li>
+                    <li>
+                      Open <code>chrome://extensions</code> → turn on <strong>Developer mode</strong> → <strong>Load unpacked</strong> → pick <code>maaai-extension</code>.
+                    </li>
+                    <li>
+                      Click the floating <code>MaaAI</code> pill on any website to screenshot &amp; check that tab instantly.
+                    </li>
+                  </ol>
+                </div>
+                <div>
+                  <strong>2. Windows Desktop Bubble (follows everywhere on OS)</strong>
+                  <ol>
+                    <li>
+                      Click{' '}
+                      <a href="/maaai-desktop-bubble.zip" download="maaai-desktop-bubble.zip">
+                        <strong>Download Desktop Bubble (.zip)</strong>
+                      </a>{' '}
+                      and unzip it.
+                    </li>
+                    <li>
+                      Double-click <code>Launch-MaaAI-Bubble.cmd</code> — a draggable <code>MaaAI</code> pill stays on top of every Windows app and snaps your screen on click.
+                    </li>
+                  </ol>
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -289,7 +317,11 @@ function MaaAiShowcaseApp() {
 
       <section id="how-it-works" className="story-grid" aria-label="How MaaAI helps">
         <article className="story-card">
-          <span className="story-num">01</span>
+          <div className="story-icon-wrap" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
           <h2>Before a page loads</h2>
           <p>
             Hovering or clicking a link checks for lookalike letters, disguised redirects, and
@@ -297,7 +329,14 @@ function MaaAiShowcaseApp() {
           </p>
         </article>
         <article className="story-card">
-          <span className="story-num">02</span>
+          <div className="story-icon-wrap" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="9" cy="10" r="1" fill="currentColor" />
+              <circle cx="15" cy="13" r="1" fill="currentColor" />
+              <circle cx="10" cy="16" r="1" fill="currentColor" />
+            </svg>
+          </div>
           <h2>While you read</h2>
           <p>
             In the background, the extension peeks at page forms and cookie banners without running
@@ -305,7 +344,13 @@ function MaaAiShowcaseApp() {
           </p>
         </article>
         <article className="story-card">
-          <span className="story-num">03</span>
+          <div className="story-icon-wrap" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </div>
           <h2>Before a file saves</h2>
           <p>
             If a site tries to drop an <code>.apk</code>, <code>.exe</code>, or disguised file like{' '}

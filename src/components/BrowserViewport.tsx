@@ -81,18 +81,20 @@ export function BrowserViewport({
       </div>
 
       <form className="omnibox-row" onSubmit={handleSubmit}>
-        <span className={badgeClass(activeUrlAudit.riskLevel)}>
-          {verdictLabel(activeUrlAudit)}
-        </span>
-        <input
-          type="text"
-          className="omnibox-input"
-          value={addressInput}
-          onChange={(e) => onAddressInputChange(e.target.value)}
-          placeholder="Try typing any URL (like https://sbi-kyc.top or javascript:alert(1))..."
-          aria-label="Address bar URL"
-          maxLength={2200}
-        />
+        <div className="omnibox-pill-wrap">
+          <span className={badgeClass(activeUrlAudit.riskLevel)}>
+            {verdictLabel(activeUrlAudit)}
+          </span>
+          <input
+            type="text"
+            className="omnibox-input"
+            value={addressInput}
+            onChange={(e) => onAddressInputChange(e.target.value)}
+            placeholder="Try typing any URL (like https://sbi-kyc.top or javascript:alert(1))..."
+            aria-label="Address bar URL"
+            maxLength={2200}
+          />
+        </div>
         <button type="submit" className="btn btn-primary" disabled={isInspecting}>
           Visit
         </button>
