@@ -260,3 +260,71 @@ describe('screenAdvisor (Wispr floating pill) & tamper-proof storage', () => {
     assert.equal(saved.length, 1);
   });
 });
+
+describe('api/advise serverless proxy hardening', () => {
+  it('rejects non-POST, invalid facts, invalid screenshot base64, and falls back gracefully without key', async () => {
+    const adviseMod = require(`${process.cwd()}/api/advise.mjs`) as {
+      default: (req: Record<string, unknown>, res: Record<string, unknown>) => Promise<void>;
+    };
+    const handler = adviseMod.default;
+
+    function mockRes() {
+      const headers = new Map<string, string>();
+      const state = { statusCode: 200, body: '' };
+      return {
+        state,
+        setHeader: (k: string, v: string) => headers.set(k.toLowerCase(), v),
+        end: (chunk: string) => { state.body = chunk; },
+        set statusCode(code: number) { state.statusCode = code; },
+        get statusCode() { return state.statusCode; },
+      };
+    }
+
+    // 1. GET -> 405
+    const resGet = mockRes();
+    await handler({ method: 'GET', headers: {}, socket: { remoteAddress: '10.0.0.1' } }, resGet);
+    assert.equal(resGet.state.statusCode, 405);
+
+    // 2. Invalid facts -> 400
+    const resBadFacts = mockRes();
+    await handler(
+      { method: 'POST', headers: {}, socket: { remoteAddress: '10.0.0.2' }, body: { facts: 'not-an-object' } },
+      resBadFacts,
+    );
+    assert.equal(resBadFacts.state.statusCode, 400);
+
+    // 3. Invalid screenshot base64 -> 400
+    const resBadImg = mockRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        socket: { remoteAddress: '10.0.0.3' },
+        body: { facts: { url: 'https://example.com' }, screenshotBase64Jpeg: '<script>bad</script>' },
+      },
+      resBadImg,
+    );
+    assert.equal(resBadImg.state.statusCode, 400);
+
+    // 4. Valid POST with no GEMINI_API_KEY -> graceful available:false fallback
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const resValid = mockRes();
+      await handler(
+        {
+          method: 'POST',
+          headers: {},
+          socket: { remoteAddress: '10.0.0.4' },
+          body: { mode: 'screen_qa', question: 'Is this safe?', facts: { urlScore: 0 } },
+        },
+        resValid,
+      );
+      assert.equal(resValid.state.statusCode, 200);
+      const parsed = JSON.parse(resValid.state.body) as { available: boolean };
+      assert.equal(parsed.available, false);
+    } finally {
+      if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+});

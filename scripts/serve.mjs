@@ -1,6 +1,17 @@
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import adviseHandler from '../api/advise.mjs';
+
+const envPath = path.resolve(process.cwd(), '.env');
+if (existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile(envPath);
+  } catch {
+    // Ignore malformed local .env safely
+  }
+}
 
 const distDir = path.resolve(process.cwd(), 'dist');
 const port = Number(process.env.PORT || 4173);
@@ -17,11 +28,16 @@ const MIME_TYPES = new Map([
 const server = http.createServer(async (req, res) => {
   try {
     const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${port}`);
+
+    if (reqUrl.pathname === '/api/advise') {
+      await adviseHandler(req, res);
+      return;
+    }
+
     const cleanPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
     const relativePath = cleanPath === '' ? 'index.html' : cleanPath;
     const resolved = path.resolve(distDir, relativePath);
 
-    // Prevent path traversal outside distDir
     if (!resolved.startsWith(distDir + path.sep) && resolved !== path.join(distDir, 'index.html')) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
@@ -55,5 +71,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`PhishGuard Prototype serving at http://127.0.0.1:${port}`);
+  console.log(`MaaAI Preview + API serving at http://127.0.0.1:${port}`);
 });

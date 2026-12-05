@@ -10,3 +10,14 @@ declare module 'node:assert/strict' {
   };
   export default assert;
 }
+
+declare module 'node:url' {
+  export function pathToFileURL(path: string): { href: string };
+}
+
+declare const process: {
+  env: Record<string, string | undefined>;
+  cwd(): string;
+};
+
+declare function require(id: string): unknown;
