@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "MaaAI — Quiet Link, Cookie & Download Guard",
+  "version": "1.0.0",
+  "description": "Checks suspicious links before they load, warns on manipulative cookie banners, and pauses risky downloads.",
+  "permissions": [
+    "tabs",
+    "webNavigation",
+    "downloads",
+    "cookies",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "MaaAI Safety Check"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["warning.html", "download-guard.html", "ext.css"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}
