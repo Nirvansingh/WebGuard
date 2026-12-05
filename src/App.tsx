@@ -22,6 +22,11 @@ import {
   saveScanHistory,
 } from './utils/storage';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const DEFAULT_SITE = SANDBOX_SITES[0]!;
 
 function MaaAiShowcaseApp() {
@@ -43,6 +48,8 @@ function MaaAiShowcaseApp() {
 
   const [showJudgeTools, setShowJudgeTools] = useState<boolean>(false);
   const [showExtGuide, setShowExtGuide] = useState<boolean>(false);
+  const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installNote, setInstallNote] = useState<string>('');
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -96,6 +103,33 @@ function MaaAiShowcaseApp() {
     void inspectInBackground(DEFAULT_SITE.url);
     return () => abortRef.current?.abort();
   }, [inspectInBackground]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallDesktopApp = async () => {
+    if (installPromptEvent) {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      setInstallNote(
+        choice.outcome === 'accepted'
+          ? 'MaaAI Desktop App installed — launch it from your desktop or taskbar.'
+          : 'Install dismissed — you can also click the Install icon in Chrome’s address bar anytime.',
+      );
+      setInstallPromptEvent(null);
+      return;
+    }
+    setShowExtGuide(true);
+    setInstallNote(
+      'In Chrome or Edge, click the Install icon in the right side of the address bar (or Menu -> Cast, save, and share -> Install MaaAI) to run MaaAI as a standalone desktop window app.',
+    );
+  };
 
   const handleNavigateUrl = (rawUrl: string) => {
     const audit = analyzeUrl(rawUrl);
@@ -189,32 +223,48 @@ function MaaAiShowcaseApp() {
           before they touch your laptop.
         </p>
         <div className="hero-cta-row">
-          <a href="#try-demo" className="btn btn-primary">
-            Try the interactive preview
+          <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip" className="btn btn-primary">
+            Download Chrome Extension (.zip)
           </a>
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setShowExtGuide((prev) => !prev)}
+            onClick={() => void handleInstallDesktopApp()}
           >
-            Load real Chrome extension
+            {installPromptEvent ? 'Install Desktop App' : 'Get Desktop App'}
           </button>
+          <a href="#try-demo" className="btn btn-secondary">
+            Try interactive preview
+          </a>
         </div>
 
-        {showExtGuide && (
+        {(showExtGuide || installNote) && (
           <div className="ext-guide-card">
-            <strong>Install the real Chrome Extension locally (Manifest V3):</strong>
-            <ol>
-              <li>
-                Open <code>chrome://extensions</code> in Chrome and turn on <strong>Developer mode</strong>.
-              </li>
-              <li>
-                Click <strong>Load unpacked</strong> and select the <code>dist/extension</code> folder inside this project.
-              </li>
-              <li>
-                All link blocking, background inspection, cookie checking, and download pausing run natively inside Chrome.
-              </li>
-            </ol>
+            {installNote && (
+              <p style={{ marginTop: 0, marginBottom: showExtGuide ? 12 : 0 }}>
+                <strong>Desktop App (Standalone Window):</strong> {installNote}
+              </p>
+            )}
+            {showExtGuide && (
+              <>
+                <strong>Install the Chrome Extension (Manifest V3):</strong>
+                <ol>
+                  <li>
+                    Click{' '}
+                    <a href="/maaai-chrome-extension.zip" download="maaai-chrome-extension.zip">
+                      <strong>Download Chrome Extension (.zip)</strong>
+                    </a>{' '}
+                    above and unzip the folder.
+                  </li>
+                  <li>
+                    Open <code>chrome://extensions</code> in Chrome and turn on <strong>Developer mode</strong>.
+                  </li>
+                  <li>
+                    Click <strong>Load unpacked</strong> and select the unzipped <code>maaai-extension</code> folder (or <code>dist/extension</code> locally).
+                  </li>
+                </ol>
+              </>
+            )}
           </div>
         )}
       </header>
